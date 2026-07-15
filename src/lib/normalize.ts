@@ -1,4 +1,4 @@
-import type { Counter, Project, ProjectStatus, Session } from "./types";
+import type { Counter, Folder, Project, ProjectStatus, Session } from "./types";
 
 function clampProgress(value: unknown): number {
   const n = typeof value === "number" ? value : Number(value);
@@ -30,10 +30,37 @@ function normalizeCounters(raw: unknown): Counter[] {
     .filter((c) => c.id);
 }
 
+function normalizeFolders(raw: unknown): Folder[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((f): f is Record<string, unknown> => !!f && typeof f === "object")
+    .map((f) => ({
+      id: String(f.id ?? ""),
+      name: String(f.name ?? "Folder").trim() || "Folder",
+      patternKeys: Array.isArray(f.patternKeys)
+        ? f.patternKeys.map((k) => String(k)).filter(Boolean)
+        : [],
+      createdAt:
+        typeof f.createdAt === "string"
+          ? f.createdAt
+          : new Date().toISOString(),
+    }))
+    .filter((f) => f.id);
+}
+
+export function normalizeFolderList(raw: unknown): Folder[] {
+  return normalizeFolders(raw);
+}
+
 /** Fill defaults for projects saved before progress/counters existed. */
+function normalizeStatus(raw: unknown): ProjectStatus {
+  if (raw === "paused" || raw === "finished" || raw === "todo") return raw;
+  return "active";
+}
+
 export function normalizeProject(raw: Partial<Project> & { id: string }): Project {
   const progress = clampProgress(raw.progress);
-  let status: ProjectStatus = raw.status ?? "active";
+  let status: ProjectStatus = normalizeStatus(raw.status);
   let completedAt = raw.completedAt ?? null;
 
   if (progress >= 100) {

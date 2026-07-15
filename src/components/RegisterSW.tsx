@@ -2,21 +2,32 @@
 
 import { useEffect } from "react";
 
-/** Registers the service worker so YarnTime can be installed as a PWA. */
+/**
+ * Clear any installed service worker. A stale SW was keeping an old shell that
+ * intercepted taps (status-bar overlay). Re-enable only after PWA caching is
+ * reworked carefully.
+ */
 export function RegisterSW() {
   useEffect(() => {
     if (typeof window === "undefined" || !("serviceWorker" in navigator)) {
       return;
     }
-    // Only register in production (HTTPS / installed hosts). Localhost also works for testing.
-    const ready =
-      window.location.hostname === "localhost" ||
-      window.location.protocol === "https:";
-    if (!ready) return;
-
-    navigator.serviceWorker.register("/sw.js").catch(() => {
-      // Ignore registration failures (private mode, etc.)
-    });
+    void (async () => {
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+        if ("caches" in window) {
+          const keys = await caches.keys();
+          await Promise.all(
+            keys
+              .filter((k) => k.startsWith("yarntime-"))
+              .map((k) => caches.delete(k)),
+          );
+        }
+      } catch {
+        // ignore
+      }
+    })();
   }, []);
 
   return null;

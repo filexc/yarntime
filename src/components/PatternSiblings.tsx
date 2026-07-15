@@ -40,7 +40,7 @@ export function PatternSiblings({ project }: { project: Project }) {
             <li key={sib.id}>
               <Link
                 href={`/projects/${sib.id}`}
-                className="flex items-center justify-between gap-3 rounded-xl border border-sage/15 bg-white/50 px-3 py-2.5 text-sm hover:border-sage/30"
+                className="field-box flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-sm hover:border-sage/30"
               >
                 <span className="min-w-0 truncate font-medium text-ink">
                   Make {n}

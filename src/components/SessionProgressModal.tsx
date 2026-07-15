@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
 import { useStore } from "@/context/StoreContext";
 import { formatDurationLong } from "@/lib/format";
 import type { Session } from "@/lib/types";
@@ -18,15 +19,28 @@ export function SessionProgressModal({
 }: Props) {
   const { applySessionProgress } = useStore();
   const [progress, setProgress] = useState(currentProgress);
+  const [notes, setNotes] = useState(session.notes ?? "");
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, []);
 
   function save() {
-    applySessionProgress(session.id, progress);
+    applySessionProgress(session.id, progress, notes);
     onClose();
   }
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto overscroll-contain bg-ink/40 px-4 py-6"
+      className="fixed inset-0 z-[300] flex items-center justify-center overflow-y-auto overscroll-contain bg-ink/50 px-4 py-6"
       role="presentation"
       onClick={onClose}
     >
@@ -41,12 +55,23 @@ export function SessionProgressModal({
           id="session-progress-title"
           className="font-[family-name:var(--font-fraunces)] text-xl text-ink"
         >
-          Update progress?
+          End session
         </h2>
         <p className="mt-2 text-sm text-muted">
-          Session saved ({formatDurationLong(session.durationMs)}). Set where
-          this project stands now — it&apos;ll be linked to this session.
+          Saved {formatDurationLong(session.durationMs)}. Add notes and update
+          where this project stands.
         </p>
+
+        <label className="mt-4 block text-sm font-medium text-moss">
+          Session notes
+          <textarea
+            className="field-input mt-1.5 w-full resize-y rounded-xl px-3 py-2"
+            rows={3}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="What did you work on?"
+          />
+        </label>
 
         <div className="mt-4">
           <div className="flex items-center justify-between text-sm font-medium text-moss">
@@ -89,10 +114,11 @@ export function SessionProgressModal({
             onClick={save}
             className="btn-primary rounded-xl px-4 py-2.5 text-base font-medium"
           >
-            Save progress
+            Save
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

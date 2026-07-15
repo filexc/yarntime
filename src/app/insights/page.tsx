@@ -15,7 +15,7 @@ export default function InsightsPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 pb-8">
       <div className="animate-fade-up">
         <h1 className="font-[family-name:var(--font-fraunces)] text-2xl text-ink sm:text-3xl">
           Insights

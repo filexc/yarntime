@@ -141,7 +141,7 @@ export function ActivityCalendar({ projects, sessions }: Props) {
               onClick={() => setSelectedKey(day.key)}
               className={[
                 "relative aspect-square rounded-xl p-1 text-left transition",
-                day.inMonth ? "bg-white/55" : "bg-transparent opacity-40",
+                day.inMonth ? "bg-field" : "bg-transparent opacity-40",
                 isSelected ? "ring-2 ring-sage-deep/70" : "hover:bg-mist/60",
                 isToday && !isSelected ? "ring-1 ring-sage/40" : "",
               ].join(" ")}
@@ -176,7 +176,7 @@ export function ActivityCalendar({ projects, sessions }: Props) {
         })}
       </div>
 
-      <div className="mt-4 rounded-xl border border-sage/15 bg-white/45 px-3 py-3">
+      <div className="field-box mt-4 rounded-xl px-3 py-3">
         <p className="text-xs font-medium uppercase tracking-wide text-muted">
           {selected
             ? selected.date.toLocaleDateString(undefined, {
@@ -207,7 +207,7 @@ export function ActivityCalendar({ projects, sessions }: Props) {
                 <li key={id}>
                   <Link
                     href={`/projects/${id}`}
-                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-moss hover:bg-mist/50"
+                    className="flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-sm text-ink hover:bg-mist/50"
                   >
                     <span className="truncate font-medium">{project.name}</span>
                     <span className="shrink-0 text-xs text-muted">

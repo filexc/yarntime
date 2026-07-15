@@ -1,6 +1,7 @@
 export type CraftType = "crochet" | "knitting";
-export type ProjectStatus = "active" | "paused" | "finished";
+export type ProjectStatus = "active" | "paused" | "todo" | "finished";
 export type TrendsRange = "all" | "30d" | "7d";
+export type ThemeMode = "light" | "dark";
 
 export interface Counter {
   id: string;
@@ -8,6 +9,14 @@ export interface Counter {
   value: number;
   /** +/- button step size, 1–10 */
   step: number;
+}
+
+export interface Folder {
+  id: string;
+  name: string;
+  /** Pattern keys: patternFamilyId, or solo project id */
+  patternKeys: string[];
+  createdAt: string;
 }
 
 export interface Project {
@@ -64,6 +73,7 @@ export interface AppData {
   projects: Project[];
   sessions: Session[];
   activeTimers: Record<string, ActiveTimer>;
+  folders: Folder[];
   exportedAt?: string;
 }
 

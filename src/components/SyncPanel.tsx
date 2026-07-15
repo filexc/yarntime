@@ -97,7 +97,7 @@ export function SyncPanel() {
           so backups and the rest of your data stay snappy in local storage.
         </p>
         {supabaseReady ? (
-          <p className="mt-3 rounded-xl bg-mist/70 px-3 py-2 text-sm text-moss">
+          <p className="mt-3 rounded-xl bg-field px-3 py-2 text-sm text-ink">
             Supabase env vars detected. Sign-in and live sync hooks are ready —
             run the SQL in <code className="text-xs">supabase/schema.sql</code>{" "}
             and use export/import or extend the client sync as you grow.

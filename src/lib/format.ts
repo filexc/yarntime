@@ -44,12 +44,16 @@ export function craftLabel(craft: "crochet" | "knitting"): string {
   return craft === "crochet" ? "Crochet" : "Knitting";
 }
 
-export function statusLabel(status: "active" | "paused" | "finished"): string {
+export function statusLabel(
+  status: "active" | "paused" | "todo" | "finished",
+): string {
   switch (status) {
     case "active":
       return "Active";
     case "paused":
       return "Paused";
+    case "todo":
+      return "To do";
     case "finished":
       return "Finished";
   }

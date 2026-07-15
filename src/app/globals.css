@@ -14,6 +14,28 @@
   --blush: #c4a484;
   --danger: #9b4d3c;
   --shadow: rgba(45, 58, 48, 0.12);
+  --card: color-mix(in srgb, white 72%, var(--wool) 28%);
+  --surface: color-mix(in srgb, white 60%, var(--mist) 40%);
+  --field: color-mix(in srgb, white 78%, var(--wool) 22%);
+}
+
+html.dark {
+  --wool: #141916;
+  --wool-deep: #0e110f;
+  --sage: #6a8a71;
+  --sage-deep: #8aaa90;
+  --moss: #7f9b86;
+  --mist: #1a211c;
+  --charcoal: #e4ebe5;
+  --ink: #eef3ef;
+  --muted: #8f9e93;
+  --cream: #101412;
+  --blush: #c4a484;
+  --danger: #e08a78;
+  --shadow: rgba(0, 0, 0, 0.55);
+  --card: #151a17;
+  --surface: #1a211c;
+  --field: #0c0f0d;
 }
 
 @theme inline {
@@ -29,6 +51,9 @@
   --color-cream: var(--cream);
   --color-blush: var(--blush);
   --color-danger: var(--danger);
+  --color-card: var(--card);
+  --color-surface: var(--surface);
+  --color-field: var(--field);
   --font-display: var(--font-fraunces);
   --font-sans: var(--font-dm-sans);
 }
@@ -37,37 +62,43 @@
   box-sizing: border-box;
 }
 
+a,
+button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
 html {
   scroll-behavior: smooth;
+  /* Solid base so the Dynamic Island / status bar never flashes white */
+  background-color: var(--cream);
 }
 
 body {
   min-height: 100dvh;
+  min-height: 100svh;
   color: var(--charcoal);
   font-family: var(--font-dm-sans), "Segoe UI", sans-serif;
-  background:
+  background-color: var(--cream);
+  background-image:
     radial-gradient(ellipse 120% 80% at 10% -10%, #dfeee3 0%, transparent 55%),
     radial-gradient(ellipse 90% 70% at 100% 0%, #efe6d6 0%, transparent 50%),
     radial-gradient(ellipse 80% 60% at 50% 100%, #d5e4d8 0%, transparent 45%),
     linear-gradient(165deg, var(--cream) 0%, var(--wool) 45%, #ebe4d8 100%);
-  background-attachment: fixed;
 }
 
-body::before {
-  content: "";
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%233d5c45' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-  z-index: 0;
+html.dark {
+  background-color: #121612;
 }
 
-#__next,
-main {
-  position: relative;
-  z-index: 1;
+html.dark body {
+  background-color: #121612;
+  background-image:
+    radial-gradient(ellipse 100% 70% at 0% 0%, #243028 0%, transparent 50%),
+    radial-gradient(ellipse 80% 60% at 100% 10%, #1f2822 0%, transparent 45%),
+    linear-gradient(165deg, #121612 0%, #171c19 50%, #141916 100%);
 }
+
 
 ::selection {
   background: var(--mist);
@@ -125,20 +156,9 @@ main {
 }
 
 .stitch-card {
-  background: color-mix(in srgb, white 72%, var(--wool) 28%);
+  background: var(--card);
   border: 1px solid color-mix(in srgb, var(--sage) 18%, transparent);
   box-shadow: 0 10px 30px -18px var(--shadow);
-  backdrop-filter: blur(8px);
-  transition:
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.25s ease,
-    border-color 0.25s ease;
-}
-
-.stitch-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--sage) 40%, transparent);
-  box-shadow: 0 16px 36px -16px var(--shadow);
 }
 
 .btn-primary {
@@ -149,8 +169,19 @@ main {
     transform 0.15s ease;
 }
 
-.btn-primary:hover {
-  background: var(--sage-deep);
+html.dark .btn-primary {
+  background: #3d5c45;
+  color: #f2f7f3;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover {
+    background: var(--sage-deep);
+  }
+
+  html.dark .btn-primary:hover {
+    background: #4a6b53;
+  }
 }
 
 .btn-primary:active {
@@ -158,14 +189,41 @@ main {
 }
 
 .btn-secondary {
-  background: color-mix(in srgb, white 60%, var(--mist) 40%);
+  background: var(--surface);
   color: var(--moss);
   border: 1px solid color-mix(in srgb, var(--sage) 28%, transparent);
   transition: background 0.2s ease;
 }
 
-.btn-secondary:hover {
-  background: var(--mist);
+html.dark .btn-secondary {
+  background: var(--field);
+  color: #c5d4c8;
+  border-color: color-mix(in srgb, var(--sage) 35%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-secondary:hover {
+    background: var(--mist);
+  }
+
+  html.dark .btn-secondary:hover {
+    background: #222a25;
+  }
+}
+
+.field-input {
+  background: var(--field);
+  color: var(--ink);
+  border: 1px solid color-mix(in srgb, var(--sage) 25%, transparent);
+}
+
+.field-input::placeholder {
+  color: color-mix(in srgb, var(--muted) 70%, transparent);
+}
+
+.field-box {
+  background: var(--field);
+  border: 1px solid color-mix(in srgb, var(--sage) 18%, transparent);
 }
 
 input,
@@ -174,6 +232,7 @@ select {
   font: inherit;
   /* iOS Safari zooms the page when focused controls are under 16px */
   font-size: 16px;
+  color: var(--ink);
 }
 
 /* Native date controls — force same width as text fields (iOS min-width is huge) */

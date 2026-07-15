@@ -1,4 +1,4 @@
-import { normalizeProject, normalizeSession } from "./normalize";
+import { normalizeFolderList, normalizeProject, normalizeSession } from "./normalize";
 import {
   blobToDataUrl,
   dataUrlToBlob,
@@ -19,6 +19,7 @@ export const EMPTY_DATA: AppData = {
   projects: [],
   sessions: [],
   activeTimers: {},
+  folders: [],
 };
 
 /** Soft limit for PDF files in IndexedDB (~40MB) */
@@ -51,6 +52,7 @@ function normalizeAppData(parsed: Partial<AppData>): AppData {
       parsed.activeTimers && typeof parsed.activeTimers === "object"
         ? parsed.activeTimers
         : {},
+    folders: normalizeFolderList(parsed.folders),
     ...(parsed.exportedAt ? { exportedAt: parsed.exportedAt } : {}),
   };
 }

@@ -2,9 +2,10 @@ import { statusLabel } from "@/lib/format";
 import type { ProjectStatus } from "@/lib/types";
 
 const styles: Record<ProjectStatus, string> = {
-  active: "bg-mist text-moss",
+  active: "bg-field text-ink",
   paused: "bg-wool-deep text-muted",
-  finished: "bg-sage/15 text-sage-deep",
+  todo: "bg-blush/20 text-ink",
+  finished: "bg-sage/20 text-sage-deep",
 };
 
 export function StatusBadge({ status }: { status: ProjectStatus }) {

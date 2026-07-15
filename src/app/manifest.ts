@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Track crochet and knitting projects, sessions, and patterns.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f3eee4",
-    theme_color: "#6b8f71",
+    background_color: "#faf7f1",
+    theme_color: "#faf7f1",
     orientation: "portrait-primary",
     categories: ["lifestyle", "productivity"],
     icons: [

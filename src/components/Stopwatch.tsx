@@ -98,7 +98,7 @@ export function Stopwatch({ projectId }: { projectId: string }) {
         <label className="mt-5 block text-sm font-medium text-moss">
           Session notes
           <textarea
-            className="mt-1.5 w-full resize-y rounded-xl border border-sage/25 bg-white/70 px-3 py-2 text-sm text-charcoal placeholder:text-muted/60"
+            className="field-input mt-1.5 w-full resize-y rounded-xl px-3 py-2 text-sm"
             rows={2}
             value={notes}
             onChange={(e) => {

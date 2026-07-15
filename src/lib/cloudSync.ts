@@ -124,5 +124,6 @@ export async function pullAppDataFromSupabase(): Promise<AppData | null> {
       }),
     ),
     activeTimers: {},
+    folders: [],
   };
 }

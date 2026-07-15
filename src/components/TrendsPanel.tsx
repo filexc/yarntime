@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { formatDurationLong, rangeCutoff, sessionsInRange } from "@/lib/format";
+import { averageMsPerDay, currentStreak, longestStreak } from "@/lib/streak";
 import type { Project, Session, TrendsRange } from "@/lib/types";
 
 type Props = {
@@ -36,12 +37,18 @@ export function TrendsPanel({
     }).length;
 
     const avgSessionMs = sessionCount > 0 ? totalTimeMs / sessionCount : 0;
+    const avgPerDayMs = averageMsPerDay(sessions, range);
+    const streakNow = currentStreak(sessions);
+    const streakBest = longestStreak(sessions, range);
 
     return {
       totalTimeMs,
       sessionCount,
       completedCount,
       avgSessionMs,
+      avgPerDayMs,
+      streakNow,
+      streakBest,
     };
   }, [projects, sessions, range]);
 
@@ -50,6 +57,16 @@ export function TrendsPanel({
       label: "Total time",
       value: formatDurationLong(stats.totalTimeMs),
       hint: "Logged crafting time",
+    },
+    {
+      label: "Avg per day",
+      value: stats.totalTimeMs
+        ? formatDurationLong(stats.avgPerDayMs)
+        : "—",
+      hint:
+        range === "all"
+          ? "Average on days you crafted"
+          : "Average across days in this range",
     },
     {
       label: "Sessions",
@@ -69,6 +86,11 @@ export function TrendsPanel({
         : "—",
       hint: "Average time spent per session logged",
     },
+    {
+      label: "Streak",
+      value: `${stats.streakNow} day${stats.streakNow === 1 ? "" : "s"}`,
+      hint: `Current · best ${stats.streakBest} in range`,
+    },
   ];
 
   return (
@@ -78,7 +100,7 @@ export function TrendsPanel({
           Trends
         </h2>
         <div
-          className="flex rounded-xl border border-sage/20 bg-white/50 p-0.5"
+          className="field-box flex rounded-xl p-0.5"
           role="group"
           aria-label="Trends time range"
         >
@@ -92,8 +114,8 @@ export function TrendsPanel({
                 className={[
                   "rounded-[10px] px-2.5 py-1.5 text-xs font-medium transition",
                   active
-                    ? "bg-moss text-cream"
-                    : "text-moss hover:bg-mist/70",
+                    ? "btn-primary"
+                    : "text-ink hover:bg-mist/70",
                 ].join(" ")}
               >
                 {opt.label}
@@ -107,7 +129,7 @@ export function TrendsPanel({
         {tiles.map((tile) => (
           <div
             key={tile.label}
-            className="rounded-xl border border-sage/15 bg-white/55 px-3 py-3"
+            className="field-box rounded-xl px-3 py-3"
           >
             <p className="text-[11px] font-medium uppercase tracking-wide text-muted">
               {tile.label}

@@ -14,7 +14,13 @@ function isDateOnlySession(session: Session): boolean {
   return Math.abs(new Date(session.endedAt).getTime() - expectedEnd) < 2000;
 }
 
-export function SessionList({ projectId }: { projectId: string }) {
+export function SessionList({
+  projectId,
+  allowLiveTimer = true,
+}: {
+  projectId: string;
+  allowLiveTimer?: boolean;
+}) {
   const { getSessionsForProject, getTotalMsForProject, deleteSession } =
     useStore();
   const confirm = useConfirm();
@@ -38,7 +44,7 @@ export function SessionList({ projectId }: { projectId: string }) {
               onClick={() => setShowManual(true)}
               className="btn-secondary rounded-lg px-3 py-1.5 text-xs font-medium"
             >
-              Add manually
+              {allowLiveTimer ? "Add manually" : "Backfill session"}
             </button>
           )}
         </div>
@@ -55,23 +61,39 @@ export function SessionList({ projectId }: { projectId: string }) {
       )}
 
       {sessions.length === 0 && !showManual ? (
-        <p className="rounded-2xl border border-dashed border-sage/30 bg-white/30 px-4 py-8 text-center text-sm text-muted">
-          No sessions yet. Start the timer, or{" "}
-          <button
-            type="button"
-            onClick={() => setShowManual(true)}
-            className="text-sage-deep underline-offset-2 hover:underline"
-          >
-            add one manually
-          </button>{" "}
-          if you forgot.
+        <p className="rounded-2xl border border-dashed border-sage/30 px-4 py-8 text-center text-sm text-muted">
+          {allowLiveTimer ? (
+            <>
+              No sessions yet. Start the timer, or{" "}
+              <button
+                type="button"
+                onClick={() => setShowManual(true)}
+                className="text-sage-deep underline-offset-2 hover:underline"
+              >
+                add one manually
+              </button>{" "}
+              if you forgot.
+            </>
+          ) : (
+            <>
+              No sessions logged.{" "}
+              <button
+                type="button"
+                onClick={() => setShowManual(true)}
+                className="text-sage-deep underline-offset-2 hover:underline"
+              >
+                Backfill a session
+              </button>{" "}
+              if you forgot one.
+            </>
+          )}
         </p>
       ) : sessions.length === 0 ? null : (
         <ul className="space-y-2">
           {sessions.map((session) => (
             <li
               key={session.id}
-              className="flex items-start justify-between gap-3 rounded-xl border border-sage/15 bg-white/50 px-4 py-3"
+              className="field-box flex items-start justify-between gap-3 rounded-xl px-4 py-3"
             >
               <div className="min-w-0">
                 <p className="font-medium tabular-nums text-ink">

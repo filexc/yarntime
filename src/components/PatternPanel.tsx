@@ -88,7 +88,7 @@ export function PatternPanel({ project }: { project: Project }) {
                 value={urlDraft}
                 onChange={(e) => setUrlDraft(e.target.value)}
                 placeholder="https://…"
-                className="w-full rounded-xl border border-sage/25 bg-white/70 px-3 py-2 text-sm"
+                className="field-input w-full rounded-xl px-3 py-2 text-sm"
               />
               <button
                 type="button"

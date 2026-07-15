@@ -58,13 +58,13 @@ export function ManualSessionForm({ projectId, onSaved, onCancel }: Props) {
   }
 
   const field =
-    "mt-1.5 box-border block w-full min-w-0 max-w-full rounded-xl border border-sage/25 bg-white/70 px-3 py-2 text-sm text-charcoal";
+    "field-input mt-1.5 box-border block w-full min-w-0 max-w-full rounded-xl px-3 py-2 text-sm";
 
   return (
     <>
       <form
         onSubmit={handleSubmit}
-        className="min-w-0 overflow-hidden rounded-xl border border-sage/20 bg-white/55 p-4"
+        className="field-box min-w-0 overflow-hidden rounded-xl p-4"
       >
         <p className="text-sm font-medium text-moss">Add session manually</p>
         <p className="mt-0.5 text-xs text-muted">

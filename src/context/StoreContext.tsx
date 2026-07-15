@@ -11,6 +11,7 @@ import {
 } from "react";
 import { createId } from "@/lib/id";
 import { applyProgressRules } from "@/lib/normalize";
+import { projectsForPatternKey } from "@/lib/patternKey";
 import {
   EMPTY_DATA,
   exportData,
@@ -27,6 +28,7 @@ import type {
   ActiveTimer,
   AppData,
   Counter,
+  Folder,
   ManualSessionInput,
   Project,
   ProjectInput,
@@ -37,6 +39,7 @@ type StoreContextValue = {
   ready: boolean;
   projects: Project[];
   sessions: Session[];
+  folders: Folder[];
   activeTimers: Record<string, ActiveTimer>;
   syncMode: "local" | "supabase";
   supabaseReady: boolean;
@@ -44,10 +47,16 @@ type StoreContextValue = {
   getSessionsForProject: (projectId: string) => Session[];
   getTotalMsForProject: (projectId: string) => number;
   getFamilyProjects: (familyId: string) => Project[];
+  getProjectsForPatternKey: (key: string) => Project[];
   createProject: (input: ProjectInput) => Promise<Project>;
   updateProject: (id: string, input: Partial<ProjectInput>) => Promise<void>;
   setProjectProgress: (id: string, progress: number) => void;
   deleteProject: (id: string) => void;
+  createFolder: (name: string) => Folder;
+  renameFolder: (id: string, name: string) => void;
+  deleteFolder: (id: string) => void;
+  setPatternFolders: (patternKey: string, folderIds: string[]) => void;
+  togglePatternInFolder: (patternKey: string, folderId: string) => void;
   addCounter: (projectId: string, name?: string) => Counter;
   renameCounter: (projectId: string, counterId: string, name: string) => void;
   setCounterValue: (projectId: string, counterId: string, value: number) => void;
@@ -65,7 +74,11 @@ type StoreContextValue = {
     projectId: string,
     input: ManualSessionInput,
   ) => Session | null;
-  applySessionProgress: (sessionId: string, progressAfter: number) => void;
+  applySessionProgress: (
+    sessionId: string,
+    progressAfter: number,
+    notes?: string,
+  ) => void;
   deleteSession: (sessionId: string) => void;
   exportBackup: () => Promise<string>;
   importBackup: (raw: string) => Promise<void>;
@@ -96,7 +109,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       const loaded = loadData();
-      const hydrated = await hydratePdfUrls(loaded);
+      const hydrated = await hydratePdfUrls({
+        ...loaded,
+        folders: loaded.folders ?? [],
+      });
       if (!cancelled) {
         setData(hydrated);
         setReady(true);
@@ -143,6 +159,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const getFamilyProjects = useCallback(
     (familyId: string) =>
       data.projects.filter((p) => p.patternFamilyId === familyId),
+    [data.projects],
+  );
+
+  const getProjectsForPatternKey = useCallback(
+    (key: string) => projectsForPatternKey(data.projects, key),
     [data.projects],
   );
 
@@ -253,53 +274,74 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         nextPdfName = input.patternPdfName;
       }
 
-      commit((prev) => ({
-        ...prev,
-        projects: prev.projects.map((p) => {
-          if (p.id !== id) return p;
-          const nextStatus = input.status ?? p.status;
-          const nextProgress =
-            input.progress !== undefined ? input.progress : p.progress;
-          const nextCompletedRaw =
-            input.completedAt !== undefined
-              ? completedAtToIso(input.completedAt)
-              : p.completedAt;
-          const rules = applyProgressRules(
-            nextProgress,
-            nextStatus,
-            nextCompletedRaw,
-            nowIso(),
-          );
-          return {
-            ...p,
-            ...(input.name !== undefined ? { name: input.name.trim() } : {}),
-            ...(input.craftType !== undefined
-              ? { craftType: input.craftType }
-              : {}),
-            ...(input.notes !== undefined
-              ? { notes: input.notes.trim() }
-              : {}),
-            ...(input.patternUrl !== undefined
-              ? { patternUrl: input.patternUrl?.trim() || null }
-              : {}),
-            ...(input.patternFamilyId !== undefined
-              ? { patternFamilyId: input.patternFamilyId }
-              : {}),
-            ...(nextPdfName !== undefined ? { patternPdfName: nextPdfName } : {}),
-            ...(nextPdfUrl !== undefined ? { patternPdfData: nextPdfUrl } : {}),
-            ...(input.startedAt !== undefined
-              ? {
-                  createdAt:
-                    completedAtToIso(input.startedAt) ?? p.createdAt,
-                }
-              : {}),
-            status: rules.status,
-            progress: rules.progress,
-            completedAt: rules.completedAt,
-            updatedAt: nowIso(),
-          };
-        }),
-      }));
+      commit((prev) => {
+        const nextFamilyId =
+          input.patternFamilyId !== undefined
+            ? input.patternFamilyId
+            : undefined;
+        const folders =
+          nextFamilyId && nextFamilyId !== id
+            ? prev.folders.map((f) => ({
+                ...f,
+                patternKeys: f.patternKeys.map((k) =>
+                  k === id ? nextFamilyId : k,
+                ),
+              }))
+            : prev.folders;
+
+        return {
+          ...prev,
+          folders,
+          projects: prev.projects.map((p) => {
+            if (p.id !== id) return p;
+            const nextStatus = input.status ?? p.status;
+            const nextProgress =
+              input.progress !== undefined ? input.progress : p.progress;
+            const nextCompletedRaw =
+              input.completedAt !== undefined
+                ? completedAtToIso(input.completedAt)
+                : p.completedAt;
+            const rules = applyProgressRules(
+              nextProgress,
+              nextStatus,
+              nextCompletedRaw,
+              nowIso(),
+            );
+            return {
+              ...p,
+              ...(input.name !== undefined ? { name: input.name.trim() } : {}),
+              ...(input.craftType !== undefined
+                ? { craftType: input.craftType }
+                : {}),
+              ...(input.notes !== undefined
+                ? { notes: input.notes.trim() }
+                : {}),
+              ...(input.patternUrl !== undefined
+                ? { patternUrl: input.patternUrl?.trim() || null }
+                : {}),
+              ...(input.patternFamilyId !== undefined
+                ? { patternFamilyId: input.patternFamilyId }
+                : {}),
+              ...(nextPdfName !== undefined
+                ? { patternPdfName: nextPdfName }
+                : {}),
+              ...(nextPdfUrl !== undefined
+                ? { patternPdfData: nextPdfUrl }
+                : {}),
+              ...(input.startedAt !== undefined
+                ? {
+                    createdAt:
+                      completedAtToIso(input.startedAt) ?? p.createdAt,
+                  }
+                : {}),
+              status: rules.status,
+              progress: rules.progress,
+              completedAt: rules.completedAt,
+              updatedAt: nowIso(),
+            };
+          }),
+        };
+      });
     },
     [commit, data.projects],
   );
@@ -309,6 +351,88 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void updateProject(id, { progress });
     },
     [updateProject],
+  );
+
+  const createFolder = useCallback(
+    (name: string) => {
+      const folder: Folder = {
+        id: createId(),
+        name: name.trim() || "Folder",
+        patternKeys: [],
+        createdAt: nowIso(),
+      };
+      commit((prev) => ({
+        ...prev,
+        folders: [...(prev.folders ?? []), folder],
+      }));
+      return folder;
+    },
+    [commit],
+  );
+
+  const renameFolder = useCallback(
+    (id: string, name: string) => {
+      commit((prev) => ({
+        ...prev,
+        folders: (prev.folders ?? []).map((f) =>
+          f.id === id ? { ...f, name: name.trim() || f.name } : f,
+        ),
+      }));
+    },
+    [commit],
+  );
+
+  const deleteFolder = useCallback(
+    (id: string) => {
+      commit((prev) => ({
+        ...prev,
+        folders: (prev.folders ?? []).filter((f) => f.id !== id),
+      }));
+    },
+    [commit],
+  );
+
+  const setPatternFolders = useCallback(
+    (patternKeyValue: string, folderIds: string[]) => {
+      const idSet = new Set(folderIds);
+      commit((prev) => ({
+        ...prev,
+        folders: (prev.folders ?? []).map((f) => {
+          const has = f.patternKeys.includes(patternKeyValue);
+          const should = idSet.has(f.id);
+          if (should && !has) {
+            return { ...f, patternKeys: [...f.patternKeys, patternKeyValue] };
+          }
+          if (!should && has) {
+            return {
+              ...f,
+              patternKeys: f.patternKeys.filter((k) => k !== patternKeyValue),
+            };
+          }
+          return f;
+        }),
+      }));
+    },
+    [commit],
+  );
+
+  const togglePatternInFolder = useCallback(
+    (patternKeyValue: string, folderId: string) => {
+      commit((prev) => ({
+        ...prev,
+        folders: (prev.folders ?? []).map((f) => {
+          if (f.id !== folderId) return f;
+          const has = f.patternKeys.includes(patternKeyValue);
+          return {
+            ...f,
+            patternKeys: has
+              ? f.patternKeys.filter((k) => k !== patternKeyValue)
+              : [...f.patternKeys, patternKeyValue],
+          };
+        }),
+      }));
+    },
+    [commit],
   );
 
   const deleteProject = useCallback(
@@ -463,19 +587,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const startTimer = useCallback(
     (projectId: string) => {
-      commit((prev) => ({
-        ...prev,
-        activeTimers: {
-          ...prev.activeTimers,
-          [projectId]: {
-            projectId,
-            state: "running",
-            segmentStartedAt: nowIso(),
-            elapsedBeforeMs: 0,
-            notes: prev.activeTimers[projectId]?.notes ?? "",
+      commit((prev) => {
+        const project = prev.projects.find((p) => p.id === projectId);
+        if (
+          !project ||
+          project.status === "finished" ||
+          project.progress >= 100
+        ) {
+          return prev;
+        }
+        const stamp = nowIso();
+        return {
+          ...prev,
+          projects: prev.projects.map((p) =>
+            p.id === projectId && p.status === "todo"
+              ? { ...p, status: "active" as const, updatedAt: stamp }
+              : p,
+          ),
+          activeTimers: {
+            ...prev.activeTimers,
+            [projectId]: {
+              projectId,
+              state: "running",
+              segmentStartedAt: stamp,
+              elapsedBeforeMs: 0,
+              notes: prev.activeTimers[projectId]?.notes ?? "",
+            },
           },
-        },
-      }));
+        };
+      });
     },
     [commit],
   );
@@ -509,6 +649,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const resumeTimer = useCallback(
     (projectId: string) => {
       commit((prev) => {
+        const project = prev.projects.find((p) => p.id === projectId);
+        if (
+          !project ||
+          project.status === "finished" ||
+          project.progress >= 100
+        ) {
+          return prev;
+        }
         const timer = prev.activeTimers[projectId];
         if (!timer || timer.state !== "paused") return prev;
         return {
@@ -575,53 +723,58 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const stopTimer = useCallback(
-    (projectId: string, notes?: string) => {
-      let created: Session | null = null;
-      commit((prev) => {
-        const timer = prev.activeTimers[projectId];
-        if (!timer || timer.state === "idle") return prev;
+    (projectId: string, notes?: string): Session | null => {
+      const prev = data;
+      const timer = prev.activeTimers[projectId];
+      if (!timer || timer.state === "idle") return null;
 
-        let durationMs = timer.elapsedBeforeMs;
-        if (timer.state === "running" && timer.segmentStartedAt) {
-          durationMs += Math.max(
-            0,
-            Date.now() - new Date(timer.segmentStartedAt).getTime(),
-          );
-        }
+      let durationMs = timer.elapsedBeforeMs;
+      if (timer.state === "running" && timer.segmentStartedAt) {
+        durationMs += Math.max(
+          0,
+          Date.now() - new Date(timer.segmentStartedAt).getTime(),
+        );
+      }
 
-        const restTimers = { ...prev.activeTimers };
+      if (durationMs < 1000) {
+        commit((p) => {
+          if (!p.activeTimers[projectId]) return p;
+          const restTimers = { ...p.activeTimers };
+          delete restTimers[projectId];
+          return { ...p, activeTimers: restTimers };
+        });
+        return null;
+      }
+
+      const endedAt = nowIso();
+      const startedAt = new Date(Date.now() - durationMs).toISOString();
+      const created: Session = {
+        id: createId(),
+        projectId,
+        startedAt,
+        endedAt,
+        durationMs,
+        notes: (notes ?? timer.notes).trim(),
+        progressBefore: null,
+        progressAfter: null,
+      };
+
+      commit((p) => {
+        if (!p.activeTimers[projectId]) return p;
+        const restTimers = { ...p.activeTimers };
         delete restTimers[projectId];
-
-        if (durationMs < 1000) {
-          return { ...prev, activeTimers: restTimers };
-        }
-
-        const endedAt = nowIso();
-        const startedAt = new Date(Date.now() - durationMs).toISOString();
-
-        created = {
-          id: createId(),
-          projectId,
-          startedAt,
-          endedAt,
-          durationMs,
-          notes: (notes ?? timer.notes).trim(),
-          progressBefore: null,
-          progressAfter: null,
-        };
-
         return {
-          ...prev,
-          sessions: [created, ...prev.sessions],
+          ...p,
+          sessions: [created, ...p.sessions],
           activeTimers: restTimers,
-          projects: prev.projects.map((p) =>
-            p.id === projectId ? { ...p, updatedAt: endedAt } : p,
+          projects: p.projects.map((proj) =>
+            proj.id === projectId ? { ...proj, updatedAt: endedAt } : proj,
           ),
         };
       });
       return created;
     },
-    [commit],
+    [commit, data],
   );
 
   const discardTimer = useCallback(
@@ -669,7 +822,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const applySessionProgress = useCallback(
-    (sessionId: string, progressAfter: number) => {
+    (sessionId: string, progressAfter: number, notes?: string) => {
       commit((prev) => {
         const session = prev.sessions.find((s) => s.id === sessionId);
         if (!session) return prev;
@@ -692,6 +845,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
                   ...s,
                   progressBefore,
                   progressAfter: rules.progress,
+                  ...(notes !== undefined ? { notes: notes.trim() } : {}),
                 }
               : s,
           ),
@@ -738,6 +892,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ready,
       projects: data.projects,
       sessions: data.sessions,
+      folders: data.folders ?? [],
       activeTimers: data.activeTimers,
       syncMode: getSyncMode(),
       supabaseReady: isSupabaseConfigured(),
@@ -745,10 +900,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       getSessionsForProject,
       getTotalMsForProject,
       getFamilyProjects,
+      getProjectsForPatternKey,
       createProject,
       updateProject,
       setProjectProgress,
       deleteProject,
+      createFolder,
+      renameFolder,
+      deleteFolder,
+      setPatternFolders,
+      togglePatternInFolder,
       addCounter,
       renameCounter,
       setCounterValue,
@@ -773,15 +934,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ready,
       data.projects,
       data.sessions,
+      data.folders,
       data.activeTimers,
       getProject,
       getSessionsForProject,
       getTotalMsForProject,
       getFamilyProjects,
+      getProjectsForPatternKey,
       createProject,
       updateProject,
       setProjectProgress,
       deleteProject,
+      createFolder,
+      renameFolder,
+      deleteFolder,
+      setPatternFolders,
+      togglePatternInFolder,
       addCounter,
       renameCounter,
       setCounterValue,

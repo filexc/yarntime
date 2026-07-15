@@ -3,6 +3,7 @@ import { DM_Sans, Fraunces } from "next/font/google";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
 import { AppShell } from "@/components/AppShell";
 import { RegisterSW } from "@/components/RegisterSW";
+import { ThemeProvider } from "@/components/ThemeProvider";
 import { StoreProvider } from "@/context/StoreContext";
 import "./globals.css";
 
@@ -25,6 +26,7 @@ export const metadata: Metadata = {
   applicationName: "YarnTime",
   appleWebApp: {
     capable: true,
+    // default avoids iOS eating the first tap near the top nav
     statusBarStyle: "default",
     title: "YarnTime",
   },
@@ -38,7 +40,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#6b8f71",
+  // Runtime theme toggle replaces this with a single non-media tag.
+  themeColor: "#faf7f1",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -46,22 +49,46 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const themeBootScript = `
+(function () {
+  try {
+    var dark = localStorage.getItem("yarntime-theme") === "dark";
+    document.documentElement.classList.toggle("dark", dark);
+    document.documentElement.style.colorScheme = dark ? "dark" : "light";
+    var color = dark ? "#121612" : "#faf7f1";
+    document.documentElement.style.backgroundColor = color;
+    document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
+      m.parentNode && m.parentNode.removeChild(m);
+    });
+    var meta = document.createElement("meta");
+    meta.setAttribute("name", "theme-color");
+    meta.setAttribute("content", color);
+    document.head.insertBefore(meta, document.head.firstChild);
+  } catch (e) {}
+})();
+`;
+
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body
         className={`${fraunces.variable} ${dmSans.variable} antialiased font-sans`}
       >
         <RegisterSW />
-        <ConfirmProvider>
-          <StoreProvider>
-            <AppShell>{children}</AppShell>
-          </StoreProvider>
-        </ConfirmProvider>
+        <ThemeProvider>
+          <ConfirmProvider>
+            <StoreProvider>
+              <AppShell>{children}</AppShell>
+            </StoreProvider>
+          </ConfirmProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

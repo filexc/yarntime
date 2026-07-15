@@ -238,7 +238,7 @@ export function ProjectForm({
   }
 
   const field =
-    "mt-1.5 box-border block w-full min-w-0 max-w-full rounded-xl border border-sage/25 bg-white/70 px-3 py-2.5 text-charcoal placeholder:text-muted/60";
+    "field-input mt-1.5 box-border block w-full min-w-0 max-w-full rounded-xl px-3 py-2.5";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5 animate-fade-up">
@@ -282,10 +282,17 @@ export function ProjectForm({
           >
             <option value="active">Active</option>
             <option value="paused">Paused</option>
+            <option value="todo">To do</option>
             <option value="finished">Finished</option>
           </select>
         </label>
       </div>
+      {status === "todo" && (
+        <p className="-mt-2 text-xs text-muted">
+          Stash a pattern for later — it won’t show under In progress until you
+          start working.
+        </p>
+      )}
 
       <div>
         <div className="flex items-center justify-between text-sm font-medium text-moss">
@@ -300,6 +307,7 @@ export function ProjectForm({
           value={progress}
           onChange={(e) => handleProgressChange(Number(e.target.value))}
           className="mt-2 w-full accent-[var(--sage-deep)]"
+          disabled={status === "todo"}
         />
         <p className="mt-1 text-xs text-muted">
           Set to 100% (or Finished) to mark done — including for projects
@@ -323,9 +331,9 @@ export function ProjectForm({
       </label>
 
       {showBackfill && (
-        <div className="min-w-0 space-y-4 overflow-hidden rounded-2xl border border-sage/20 bg-white/40 p-4">
-          <p className="text-sm font-medium text-moss">Backfill</p>
-          <label className="block text-sm font-medium text-moss">
+        <div className="field-box min-w-0 space-y-4 overflow-hidden rounded-2xl p-4">
+          <p className="text-sm font-medium text-ink">Backfill</p>
+          <label className="block text-sm font-medium text-ink">
             Completed on
             <input
               className={field}
@@ -340,7 +348,7 @@ export function ProjectForm({
             <div className="border-t border-sage/15 pt-4">
               <div className="flex items-center justify-between gap-3">
                 <div>
-                  <p className="text-sm font-medium text-moss">
+                  <p className="text-sm font-medium text-ink">
                     Session times (optional)
                   </p>
                   <p className="mt-0.5 text-xs text-muted">
@@ -365,7 +373,7 @@ export function ProjectForm({
                     return (
                       <li
                         key={draft.id}
-                        className="min-w-0 overflow-hidden rounded-xl border border-sage/15 bg-white/60 p-3"
+                        className="field-box min-w-0 overflow-hidden rounded-xl p-3"
                       >
                         <div className="mb-2 flex items-center justify-between gap-2">
                           <p className="min-w-0 truncate text-xs font-medium text-muted">

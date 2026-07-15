@@ -83,7 +83,7 @@ export function PatternFamilyCard({
               <li key={project.id}>
                 <Link
                   href={`/projects/${project.id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 hover:bg-white/50"
+                  className="flex items-center justify-between gap-3 rounded-xl px-2 py-2.5 hover:bg-mist/40"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-ink">
